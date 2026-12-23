@@ -39,6 +39,7 @@ namespace QuizPortal
             Ui.NavButton(side, "View Results", 276, false, btnResults_Click, false, "chart");
             Ui.NavButton(side, "Leaderboard", 328, false, btnLeaderboard_Click, false, "trophy");
             Ui.NavButton(side, "Change Password", 380, false, btnPassword_Click, false, "key");
+            Ui.NavButton(side, "OS Monitor", 432, false, (s, e) => OpenDialog(new OsMonitorForm()), false, "chart");
             Ui.NavButton(side, "Logout", ClientSize.Height - 70, false, btnLogout_Click, true, "logout");
 
             // ---- Content ----

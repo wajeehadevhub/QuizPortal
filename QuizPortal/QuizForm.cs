@@ -25,6 +25,7 @@ namespace QuizPortal
         int[] _chosen;
         int _index = 0;
         bool _finished = false;
+        bool _saving = false;
         int _remaining;
         System.Windows.Forms.Timer _timer;
 
@@ -315,43 +316,44 @@ namespace QuizPortal
             Finish();
         }
 
-        void Finish()
+        async void Finish()
         {
             if (_finished) return;
             if (_timer != null) _timer.Stop();
+            _finished = true;
+
+            // Producer: submission queue mein jati hai, worker grade + save karta hai
+            var answers = new string[_qs.Count];
+            for (int i = 0; i < _qs.Count; i++) answers[i] = _qs[i].Correct;
+
+            var sub = new Submission
+            {
+                UserId = Session.UserId,
+                Username = Session.Username,
+                Chosen = (int[])_chosen.Clone(),
+                Correct = answers,
+                Priority = 1,
+                BurstMs = Math.Max(200, Math.Min(1500, _qs.Count * 100))
+            };
+
+            _saving = true;
+            foreach (Control c in Controls) if (c != _header) c.Enabled = false;
+            UseWaitCursor = true;
+
+            await OsSystem.Submit(sub);   // UI freeze nahi hoti
+
+            _saving = false;
+            if (IsDisposed) return;
+            UseWaitCursor = false;
+
+            if (sub.Error != null)
+                Msg.Show("Your result could not be saved: " + sub.Error, "Quiz",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
 
             int score = 0;
             for (int i = 0; i < _qs.Count; i++)
                 if (_chosen[i] >= 0 && "ABCD"[_chosen[i]].ToString() == _qs[i].Correct) score++;
-
-            _finished = true;
-            SaveResult(score, _qs.Count);
             ShowResult(score, _qs.Count);
-        }
-
-        void SaveResult(int score, int total)
-        {
-            try
-            {
-                using (var con = Db.Get())
-                {
-                    con.Open();
-                    var cmd = new SQLiteCommand(
-                        "INSERT INTO Results (UserId, Username, Score, Total, TakenOn) " +
-                        "VALUES (@uid, @un, @s, @t, @d)", con);
-                    cmd.Parameters.AddWithValue("@uid", Session.UserId);
-                    cmd.Parameters.AddWithValue("@un", Session.Username);
-                    cmd.Parameters.AddWithValue("@s", score);
-                    cmd.Parameters.AddWithValue("@t", total);
-                    cmd.Parameters.AddWithValue("@d", DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
-                    cmd.ExecuteNonQuery();
-                }
-            }
-            catch (Exception ex)
-            {
-                Msg.Show("Your result could not be saved: " + ex.Message, "Quiz",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
         }
 
         // ---------------- Certificate-style result ----------------
@@ -441,6 +443,7 @@ namespace QuizPortal
         // ---------------- Safety ----------------
         void QuizForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (_saving && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; return; }
             if (!_finished && _qs.Count > 0 && e.CloseReason == CloseReason.UserClosing)
             {
                 if (Msg.Show("Quit the quiz? Your progress will be lost.", "Quit Quiz",

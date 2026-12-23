@@ -21,11 +21,7 @@ TEXT,OptionC TEXT, OptionD TEXT, CorrectOption TEXT);
 CREATE TABLE IF NOT EXISTS Results (Id INTEGER PRIMARY KEY AUTOINCREMENT,UserId INTEGER, Username TEXT,Score INTEGER,
 Total INTEGER, TakenOn TEXT);
 INSERT OR IGNORE INTO Users (FullName,Username,Password,Role)
-VALUES ('Admin','admin','240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9','Admin');
-UPDATE Users SET Password = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
-    Role = 'Admin',
-    FullName = 'Admin'
-WHERE Username = 'admin';";
+VALUES ('Admin','admin','240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9','Admin');";
                 new SQLiteCommand(sql, con).ExecuteNonQuery();
             }
         }}}
